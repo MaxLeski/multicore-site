@@ -275,14 +275,8 @@
                 Cena ma charakter orientacyjny. Ostateczny koszt potwierdzamy po analizie przesłanych zdjęć lub fizycznego detalu pod kątem trudno dostępnych powierzchni i tolerancji.
               </p>
 
-              <div class="breakdown-box">
-                <div class="breakdown-title">
-                  <span>Składowe kalkulacji</span>
-                  <span>Wartość</span>
-                </div>
-                <ul class="breakdown-items" id="calcBreakdownList">
-                  <!-- Generowane przez JS -->
-                </ul>
+              <div id="calcBreakdownList">
+                <!-- Generowane przez JS -->
               </div>
 
               <button type="button" class="btn btn-primary btn-lg" id="calcSendQuoteBtn" style="width: 100%; margin-bottom: 1rem;" data-track-cta>
@@ -311,21 +305,21 @@
 
         <div class="grid-3" style="gap: 1.5rem;">
           <div class="tech-card">
-            <h3 style="color: #fff; margin-bottom: 0.75rem;">1. Przygotowanie i kalibracja</h3>
+            <h3 style="color: var(--text-main); margin-bottom: 0.75rem;">1. Przygotowanie i kalibracja</h3>
             <p style="font-size: 0.9rem; line-height: 1.6;">
               Każde skanowanie wymaga kalibracji optyki, naniesienia zmywalnych markerów referencyjnych lub zastosowania matującego preparatu sublimacyjnego dla powierzchni ciemnych/błyszczących.
             </p>
           </div>
 
           <div class="tech-card">
-            <h3 style="color: #fff; margin-bottom: 0.75rem;">2. Gabaryt i czas pomiaru</h3>
+            <h3 style="color: var(--text-main); margin-bottom: 0.75rem;">2. Gabaryt i czas pomiaru</h3>
             <p style="font-size: 0.9rem; line-height: 1.6;">
               Większe elementy wymagają skanowania wielopozycyjnego pod wieloma kątami, łączenia kilkunastu chmur punktów i zaawansowanego usuwania szumów geometrycznych.
             </p>
           </div>
 
           <div class="tech-card">
-            <h3 style="color: #fff; margin-bottom: 0.75rem;">3. Format danych (STL vs STEP)</h3>
+            <h3 style="color: var(--text-main); margin-bottom: 0.75rem;">3. Format danych (STL vs STEP)</h3>
             <p style="font-size: 0.9rem; line-height: 1.6;">
               Siatka STL to siatka trójkątów do druku 3D. Model CAD (STEP) wymaga manualnej inżynierii odwrotnej — wyznaczenia osi, odbudowy promieni, płaszczyzn i otworów nominalnych.
             </p>
@@ -389,7 +383,7 @@
         </div>
 
         <div class="tech-card" style="padding: 2.5rem; border-color: rgba(56, 189, 248, 0.35);">
-          <div id="formCalcSummary" style="display: none; background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.3); border-radius: var(--radius-sm); padding: 1rem; margin-bottom: 1.5rem; color: #fff;">
+          <div id="formCalcSummary" style="display: none; background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.3); border-radius: var(--radius-sm); padding: 1rem; margin-bottom: 1.5rem; color: var(--text-main);">
             <div id="formCalcSummaryContent"></div>
           </div>
 
@@ -430,10 +424,10 @@
               <div class="form-group">
                 <label class="form-label">5. Preferowany kontakt</label>
                 <div style="display: flex; gap: 1.5rem; align-items: center; height: 48px;">
-                  <label style="display: flex; align-items: center; gap: 0.4rem; font-size: 0.9rem; cursor: pointer; color: #fff;">
+                  <label style="display: flex; align-items: center; gap: 0.4rem; font-size: 0.9rem; cursor: pointer; color: var(--text-main);">
                     <input type="radio" name="preferredContact" value="email" checked /> E-mail
                   </label>
-                  <label style="display: flex; align-items: center; gap: 0.4rem; font-size: 0.9rem; cursor: pointer; color: #fff;">
+                  <label style="display: flex; align-items: center; gap: 0.4rem; font-size: 0.9rem; cursor: pointer; color: var(--text-main);">
                     <input type="radio" name="preferredContact" value="phone" /> Telefon
                   </label>
                 </div>
@@ -450,7 +444,7 @@
               <div class="file-dropzone-modern" id="fileDropzone">
                 <input type="file" id="inquiryFiles" multiple class="visually-hidden-field" accept=".jpg,.jpeg,.png,.webp,.pdf,.step,.stp,.stl,.iges,.igs,.zip,.rar,.7z" />
                 <div style="font-size: 1.8rem; margin-bottom: 0.5rem;">📁</div>
-                <div style="font-weight: 600; color: #fff; margin-bottom: 0.25rem;">
+                <div style="font-weight: 600; color: var(--text-main); margin-bottom: 0.25rem;">
                   Przeciągnij i upuść zdjęcia tutaj lub <label for="inquiryFiles" style="color: var(--cyan); cursor: pointer; text-decoration: underline;">wybierz plik / zrób zdjęcie</label>
                 </div>
                 <div style="font-size: 0.8rem; color: var(--text-dim);">
@@ -503,7 +497,7 @@
         </div>
 
         <div>
-          <h4 style="color: #fff; margin-bottom: 1rem; font-size: 1rem;">Usługi</h4>
+          <h4 style="color: var(--text-main); margin-bottom: 1rem; font-size: 1rem;">Usługi</h4>
           <ul style="list-style: none; display: flex; flex-direction: column; gap: 0.5rem; font-size: 0.9rem;">
             <li><a href="odtwarzanie-czesci.html">Odtwarzanie części</a></li>
             <li><a href="reverse-engineering-cad.html">Inżynieria odwrotna / CAD</a></li>
@@ -518,7 +512,7 @@
         </div>
 
         <div>
-          <h4 style="color: #fff; margin-bottom: 1rem; font-size: 1rem;">Wycena & B2B</h4>
+          <h4 style="color: var(--text-main); margin-bottom: 1rem; font-size: 1rem;">Wycena & B2B</h4>
           <ul style="list-style: none; display: flex; flex-direction: column; gap: 0.5rem; font-size: 0.9rem;">
             <li><a href="kalkulator.html">Estymator projektu</a></li>
             <li><a href="realizacje.html">Case Studies i realizacje</a></li>
@@ -529,9 +523,9 @@
         </div>
 
         <div>
-          <h4 style="color: #fff; margin-bottom: 1rem; font-size: 1rem;">Kontakt</h4>
-          <p style="font-size: 0.9rem; margin-bottom: 0.5rem;">📞 <a href="tel:+48533491374" style="color: #fff;">+48 533 491 374</a></p>
-          <p style="font-size: 0.9rem; margin-bottom: 0.5rem;">✉️ <a href="mailto:kontakt@multicore.net.pl" style="color: #fff;">kontakt@multicore.net.pl</a></p>
+          <h4 style="color: var(--text-main); margin-bottom: 1rem; font-size: 1rem;">Kontakt</h4>
+          <p style="font-size: 0.9rem; margin-bottom: 0.5rem;">📞 <a href="tel:+48533491374" style="color: var(--text-main);">+48 533 491 374</a></p>
+          <p style="font-size: 0.9rem; margin-bottom: 0.5rem;">✉️ <a href="mailto:kontakt@multicore.net.pl" style="color: var(--text-main);">kontakt@multicore.net.pl</a></p>
           <p style="font-size: 0.85rem; color: var(--text-dim); margin-top: 0.5rem;">🚚 Obsługa wysyłkowa door-to-door w całej Polsce</p>
         </div>
       </div>

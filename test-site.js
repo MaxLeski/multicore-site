@@ -169,6 +169,37 @@ assert(scriptContent.includes("mc_traffic_meta"), "script.js obsługuje zachowan
 const kalkulatorHtml = fs.readFileSync(path.join(ROOT_DIR, "kalkulator.html"), "utf8");
 assert(kalkulatorHtml.includes("Wyślij kalkulację i zdjęcia do bezpłatnej weryfikacji"), "kalkulator.html zawiera poprawiony CTA");
 assert(kalkulatorHtml.includes("id=\"formularz\""), "kalkulator.html zawiera osadzony formularz wyceny");
+assert(!/<ul[^>]*id=["']calcBreakdownList["']/i.test(kalkulatorHtml), "kalkulator.html nie używa <ul> jako kontenera na bloki <div> kalkulatora");
+
+// 7. Regresje krytycznych poprawek (motyw jasny, selektory, rozszerzenia plików, XSS)
+const allowedExtsConfig = new Set(window.MULTICORE_CONFIG.form.allowedExtensions || []);
+const workerSource = fs.readFileSync(path.join(ROOT_DIR, "multicore-leads-api/src/index.ts"), "utf8");
+
+htmlFiles.forEach(file => {
+  const content = fs.readFileSync(path.join(ROOT_DIR, file), "utf8");
+  const lines = content.split(/\r?\n/);
+  const badWhiteLines = lines.filter(l => /color:\s*#(fff|ffffff)\b/i.test(l) && !l.includes("lightboxCaption"));
+  assert(badWhiteLines.length === 0, `${file} nie zawiera zahardkodowanego color: #fff psującego tryb jasny`);
+
+  const acceptMatches = content.matchAll(/<input[^>]*type=["']file["'][^>]*accept=["']([^"']+)["']/gi);
+  for (const m of acceptMatches) {
+    const tokens = m[1].split(",").map(s => s.trim().toLowerCase()).filter(Boolean);
+    tokens.forEach(tok => {
+      if (tok === "image/*") return;
+      const ext = tok.replace(/^\./, "");
+      assert(allowedExtsConfig.has(ext), `${file}: rozszerzenie .${ext} z accept jest dozwolone w site-config.js`);
+      assert(workerSource.includes(`"${ext}"`), `${file}: rozszerzenie .${ext} z accept jest dozwolone w Workerze`);
+    });
+  }
+});
+
+assert(scriptContent.includes(".problem-card[data-intent]"), "script.js obsługuje karty .problem-card w initIntentSelector()");
+assert(scriptContent.includes("function escapeHtml"), "script.js zawiera funkcję escapeHtml()");
+assert(workerSource.includes("function escapeHtml"), "Worker zawiera funkcję escapeHtml()");
+
+const stylesCss = fs.readFileSync(path.join(ROOT_DIR, "styles.css"), "utf8");
+assert(!/a:hover\s*\{\s*color:\s*#fff/i.test(stylesCss), "styles.css nie ustawia białego a:hover w trybie jasnym");
+assert(!/\.faq-question\s*\{[^}]*color:\s*#fff/i.test(stylesCss), "styles.css nie ustawia białego .faq-question w trybie jasnym");
 
 console.log(`\n========================================`);
 console.log(`PODSUMOWANIE TESTÓW: ${passed} PASSED, ${errors.length} FAILED`);

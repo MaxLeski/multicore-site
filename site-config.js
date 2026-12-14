@@ -82,7 +82,11 @@ window.MULTICORE_CONFIG = {
     endpointUrl: 'https://multicore-leads-api.multicore.workers.dev/lead',
     apiKey: '',
     maxFileSizeMb: 25,
-    allowedExtensions: ['jpg', 'jpeg', 'png', 'webp', 'pdf', 'step', 'stp', 'stl', 'iges', 'igs', 'zip', 'rar', '7z'],
+    allowedExtensions: [
+      'jpg', 'jpeg', 'png', 'webp', 'pdf',
+      'step', 'stp', 'stl', 'obj', 'ply', '3mf', 'iges', 'igs',
+      'zip', 'rar', '7z', 'txt', 'c', 'h', 'cpp'
+    ],
     rateLimitMax: 5,
     rateLimitWindowMinutes: 10
   },

@@ -11,8 +11,8 @@ export interface Env {
 // Dozwolone rozszerzenia plików (whitelist)
 const ALLOWED_EXTENSIONS = new Set([
   "jpg", "jpeg", "png", "webp", "pdf",
-  "stl", "step", "stp", "obj", "zip",
-  "iges", "igs", "3mf", "rar", "7z"
+  "stl", "step", "stp", "obj", "ply", "3mf", "iges", "igs",
+  "zip", "rar", "7z", "txt", "c", "h", "cpp"
 ]);
 
 const MAX_FILES_COUNT = 10;
@@ -78,6 +78,18 @@ async function verifyTurnstile(
     console.error("Błąd podczas weryfikacji Turnstile:", err);
     return { success: false, errorCodes: ["network_error"] };
   }
+}
+
+/**
+ * Escapuje znaki specjalne HTML w treści e-maila
+ */
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 }
 
 /**
@@ -349,7 +361,7 @@ export default {
           let filesText = "Brak plików";
 
           if (savedFilesMeta.length > 0) {
-            filesHtml = `<ul>` + savedFilesMeta.map(f => `<li><strong>${f.originalName}</strong> (${(f.size / (1024 * 1024)).toFixed(2)} MB) &mdash; <code>${f.storageKey}</code></li>`).join("") + `</ul>`;
+            filesHtml = `<ul>` + savedFilesMeta.map(f => `<li><strong>${escapeHtml(f.originalName)}</strong> (${(f.size / (1024 * 1024)).toFixed(2)} MB) &mdash; <code>${escapeHtml(f.storageKey)}</code></li>`).join("") + `</ul>`;
             filesText = savedFilesMeta.map(f => `- ${f.originalName} (${(f.size / (1024 * 1024)).toFixed(2)} MB) [${f.storageKey}]`).join("\n");
           }
 
@@ -359,11 +371,24 @@ export default {
             calcHtml = `
               <div style="background: #f1f5f9; padding: 12px; border-radius: 6px; margin: 15px 0;">
                 <h3 style="margin: 0 0 8px 0; color: #0f172a;">📊 Dane z kalkulatora:</h3>
-                <pre style="margin: 0; white-space: pre-wrap; font-family: monospace; font-size: 13px;">${calcSummary}</pre>
+                <pre style="margin: 0; white-space: pre-wrap; font-family: monospace; font-size: 13px;">${escapeHtml(calcSummary)}</pre>
               </div>
             `;
             calcText = `\n--- DANE Z KALKULATORA ---\n${calcSummary}\n`;
           }
+
+          const safeName = escapeHtml(name || "—");
+          const safeCompany = company ? `(${escapeHtml(company)})` : "";
+          const safeEmail = escapeHtml(email || "—");
+          const safeEmailHref = encodeURIComponent(email);
+          const safePhone = escapeHtml(phone || "—");
+          const safePhoneHref = escapeHtml(phone.replace(/[^\d+]/g, ""));
+          const safePreferredContact = escapeHtml(preferredContact || "e-mail");
+          const safeTopic = escapeHtml(topic || "Wycena ogólna");
+          const safeUtmSource = escapeHtml(utmSource);
+          const safeUtmMedium = escapeHtml(utmMedium || "—");
+          const safeUtmCampaign = escapeHtml(utmCampaign || "—");
+          const safeMessage = escapeHtml(message || "—");
 
           const htmlBody = `
             <!DOCTYPE html>
@@ -372,41 +397,41 @@ export default {
             <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 650px; margin: 0 auto; padding: 20px;">
               <div style="background: #0b0f19; color: #fff; padding: 18px 24px; border-radius: 8px 8px 0 0; border-bottom: 3px solid #38bdf8;">
                 <h2 style="margin: 0; color: #38bdf8; font-size: 20px;">Nowe zapytanie ofertowe MULTICORE</h2>
-                <div style="font-size: 13px; color: #94a3b8; margin-top: 4px;">ID Leada: <code>${leadId}</code></div>
+                <div style="font-size: 13px; color: #94a3b8; margin-top: 4px;">ID Leada: <code>${escapeHtml(leadId)}</code></div>
               </div>
 
               <div style="background: #ffffff; border: 1px solid #e2e8f0; border-top: none; padding: 24px; border-radius: 0 0 8px 8px;">
                 <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
                   <tr>
                     <td style="padding: 6px 0; font-weight: bold; width: 140px; color: #64748b;">Klient / Firma:</td>
-                    <td style="padding: 6px 0; color: #0f172a;">${name || "—"} ${company ? `(${company})` : ""}</td>
+                    <td style="padding: 6px 0; color: #0f172a;">${safeName} ${safeCompany}</td>
                   </tr>
                   <tr>
                     <td style="padding: 6px 0; font-weight: bold; color: #64748b;">Adres e-mail:</td>
-                    <td style="padding: 6px 0;"><a href="mailto:${email}" style="color: #0284c7; text-decoration: underline;">${email || "—"}</a></td>
+                    <td style="padding: 6px 0;">${email ? `<a href="mailto:${safeEmailHref}" style="color: #0284c7; text-decoration: underline;">${safeEmail}</a>` : "—"}</td>
                   </tr>
                   <tr>
                     <td style="padding: 6px 0; font-weight: bold; color: #64748b;">Telefon:</td>
-                    <td style="padding: 6px 0;"><a href="tel:${phone}" style="color: #0284c7; text-decoration: none;">${phone || "—"}</a></td>
+                    <td style="padding: 6px 0;">${phone ? `<a href="tel:${safePhoneHref}" style="color: #0284c7; text-decoration: none;">${safePhone}</a>` : "—"}</td>
                   </tr>
                   <tr>
                     <td style="padding: 6px 0; font-weight: bold; color: #64748b;">Preferowany kontakt:</td>
-                    <td style="padding: 6px 0;">${preferredContact || "e-mail"}</td>
+                    <td style="padding: 6px 0;">${safePreferredContact}</td>
                   </tr>
                   <tr>
                     <td style="padding: 6px 0; font-weight: bold; color: #64748b;">Temat / Usługa:</td>
-                    <td style="padding: 6px 0;"><strong>${topic || "Wycena ogólna"}</strong></td>
+                    <td style="padding: 6px 0;"><strong>${safeTopic}</strong></td>
                   </tr>
                   ${utmSource ? `
                   <tr>
                     <td style="padding: 6px 0; font-weight: bold; color: #64748b;">Źródło (UTM):</td>
-                    <td style="padding: 6px 0; font-size: 12px; color: #64748b;">source: ${utmSource} | medium: ${utmMedium || "—"} | campaign: ${utmCampaign || "—"}</td>
+                    <td style="padding: 6px 0; font-size: 12px; color: #64748b;">source: ${safeUtmSource} | medium: ${safeUtmMedium} | campaign: ${safeUtmCampaign}</td>
                   </tr>` : ""}
                 </table>
 
                 <div style="background: #f8fafc; border-left: 4px solid #38bdf8; padding: 14px; margin-bottom: 20px; border-radius: 4px;">
                   <h4 style="margin: 0 0 6px 0; color: #0f172a;">Treść zapytania / Opis części:</h4>
-                  <p style="margin: 0; white-space: pre-wrap; font-size: 14px; color: #1e293b;">${message || "—"}</p>
+                  <p style="margin: 0; white-space: pre-wrap; font-size: 14px; color: #1e293b;">${safeMessage}</p>
                 </div>
 
                 ${calcHtml}

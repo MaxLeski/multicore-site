@@ -189,15 +189,27 @@ function initNavigation() {
 }
 
 /* ==========================================================
+   BEZPIECZNE ESCAPOWANIE HTML
+   ========================================================== */
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+/* ==========================================================
    WYBÓR INTENCJI KLIENTA (INTENT SELECTOR)
    ========================================================== */
 function initIntentSelector() {
-  const intentCards = document.querySelectorAll(".intent-card");
+  const intentCards = document.querySelectorAll(".problem-card[data-intent], .intent-card");
   if (!intentCards.length) return;
 
   intentCards.forEach(card => {
     const intent = card.getAttribute("data-intent");
-    const targetLink = card.querySelector("a.btn-intent") || card.querySelector("a");
+    const targetLink = card.querySelector("a.problem-card-action, a.btn-intent") || card.querySelector("a");
 
     const handleIntentClick = (e) => {
       window.multicoreAnalytics?.track("intent_card_clicked", {
@@ -454,10 +466,21 @@ function initCalculator() {
       priceValEl.textContent = `${finalPrice.toLocaleString("pl-PL")}`;
     }
     if (priceRangeEl) {
-      priceRangeEl.textContent = `Orientacyjny budżet: od ~${minRange} do ~${maxRange} zł netto`;
+      priceRangeEl.textContent = `Orientacyjny budżet: od ~${minRange.toLocaleString("pl-PL")} do ~${maxRange.toLocaleString("pl-PL")} zł netto`;
     }
 
     if (breakdownListEl) {
+      const hasStandalonePriceDisplay = Boolean(document.querySelector(".calc-result-card .price-display"));
+      const budgetBlockHtml = hasStandalonePriceDisplay
+        ? ""
+        : `
+        <div class="budget-range-display">
+          <div class="budget-range-label">Szacunkowy budżet inżynierski (netto)</div>
+          <div class="budget-range-val">${minRange.toLocaleString("pl-PL")} – ${maxRange.toLocaleString("pl-PL")} zł</div>
+          <div class="budget-range-note">Ostateczny koszt potwierdzamy po bezpłatnej ocenie zdjęć. Zależy od stopnia uszkodzenia, ubytków i tolerancji pasowania.</div>
+        </div>
+      `;
+
       breakdownListEl.innerHTML = `
         <div class="scope-checklist">
           <div class="scope-checklist-title">Ten projekt prawdopodobnie wymaga:</div>
@@ -465,16 +488,12 @@ function initCalculator() {
             ${requirements.map(r => `
               <li class="scope-checklist-item">
                 <span class="scope-check-icon">✓</span>
-                <span>${r}</span>
+                <span>${escapeHtml(r)}</span>
               </li>
             `).join("")}
           </ul>
         </div>
-        <div class="budget-range-display">
-          <div class="budget-range-label">Szacunkowy budżet inżynierski (netto)</div>
-          <div class="budget-range-val">${minRange.toLocaleString("pl-PL")} – ${maxRange.toLocaleString("pl-PL")} zł</div>
-          <div class="budget-range-note">Ostateczny koszt potwierdzamy po bezpłatnej ocenie zdjęć. Zależy od stopnia uszkodzenia, ubytków i tolerancji pasowania.</div>
-        </div>
+        ${budgetBlockHtml}
       `;
     }
 
@@ -555,9 +574,9 @@ function applyCalcDataToForm(calcData) {
           <strong style="color: var(--cyan); font-family: var(--font-mono); font-size: 0.85rem; text-transform: uppercase;">
             ✓ Zdiagnozowany zakres prac z estymatora:
           </strong>
-          <div style="margin-top: 0.35rem; line-height: 1.5; font-size: 0.88rem;">
-            • Wymiary: <strong>${calcData.dimensions}</strong> | Zakres: <strong>${calcData.scope}</strong><br />
-            • Szacunkowy budżet: <strong style="color: #fff;">${calcData.estimatedPrice}</strong>
+          <div style="margin-top: 0.35rem; line-height: 1.5; font-size: 0.88rem; color: var(--text-muted);">
+            • Wymiary: <strong>${escapeHtml(calcData.dimensions)}</strong> | Zakres: <strong>${escapeHtml(calcData.scope)}</strong><br />
+            • Szacunkowy budżet: <strong style="color: var(--text-main);">${escapeHtml(calcData.estimatedPrice)}</strong>
           </div>
         </div>
         <button type="button" class="btn btn-outline btn-sm" id="btnResetCalcSummary" style="font-size: 0.75rem; padding: 0.25rem 0.5rem;">Zmień parametry</button>
@@ -612,7 +631,9 @@ function initQuoteForm() {
   let attachedFiles = [];
   const MAX_TOTAL_SIZE = (window.MULTICORE_CONFIG?.form?.maxFileSizeMb || 25) * 1024 * 1024;
   const ALLOWED_EXTS = window.MULTICORE_CONFIG?.form?.allowedExtensions || [
-    "jpg", "jpeg", "png", "webp", "pdf", "step", "stp", "stl", "iges", "igs", "zip", "rar", "7z"
+    "jpg", "jpeg", "png", "webp", "pdf",
+    "step", "stp", "stl", "obj", "ply", "3mf", "iges", "igs",
+    "zip", "rar", "7z", "txt", "c", "h", "cpp"
   ];
 
   if (fileDropzone && fileInput) {
@@ -639,13 +660,15 @@ function initQuoteForm() {
     fileInput.addEventListener("change", (e) => {
       if (e.target.files && e.target.files.length > 0) {
         handleFilesAdded(Array.from(e.target.files));
+        fileInput.value = "";
       }
     });
   }
 
   function handleFilesAdded(newFiles) {
     for (const file of newFiles) {
-      const ext = file.name.split(".").pop().toLowerCase();
+      const nameParts = file.name.split(".");
+      const ext = nameParts.length > 1 ? nameParts.pop().toLowerCase() : "";
       if (!ALLOWED_EXTS.includes(ext)) {
         showError(`Niedozwolony format: "${file.name}". Dozwolone: ${ALLOWED_EXTS.join(", ")}`);
         continue;
@@ -673,12 +696,13 @@ function initQuoteForm() {
     fileListEl.innerHTML = attachedFiles.map((file, idx) => {
       const sizeMb = (file.size / (1024 * 1024)).toFixed(2);
       const isImg = file.type.startsWith("image/");
-      const icon = isImg ? "🖼️" : file.name.endsWith(".pdf") ? "📄" : "📐";
+      const icon = isImg ? "🖼️" : file.name.toLowerCase().endsWith(".pdf") ? "📄" : "📐";
+      const safeName = escapeHtml(file.name);
       return `
         <div class="file-item-pill">
           <span class="file-item-icon">${icon}</span>
-          <span class="file-item-name" title="${file.name}">${file.name} <small>(${sizeMb} MB)</small></span>
-          <button type="button" class="file-item-remove" data-idx="${idx}" aria-label="Usuń plik ${file.name}">✕</button>
+          <span class="file-item-name" title="${safeName}">${safeName} <small>(${sizeMb} MB)</small></span>
+          <button type="button" class="file-item-remove" data-idx="${idx}" aria-label="Usuń plik ${safeName}">✕</button>
         </div>
       `;
     }).join("");
@@ -817,6 +841,7 @@ Opis mojego detalu i uszkodzeń:
       calcData = JSON.parse(sessionStorage.getItem("mc_calc_data") || "{}");
     } catch (err) {}
 
+    const originalBtnHtml = submitBtn ? submitBtn.innerHTML : "";
     if (submitBtn) {
       submitBtn.disabled = true;
       submitBtn.innerHTML = `<span>Przetwarzanie zapytania...</span> <span class="spinner"></span>`;
@@ -842,24 +867,33 @@ Opis mojego detalu i uszkodzeń:
       submittedAt: new Date().toLocaleString("pl-PL")
     };
 
-    try {
-      sessionStorage.setItem("mc_last_inquiry", JSON.stringify(inquiryPayload));
-      timestamps.push(now);
-      localStorage.setItem("mc_sub_ts", JSON.stringify(timestamps));
-    } catch (e) {}
+    const recordSuccessfulSubmission = () => {
+      try {
+        sessionStorage.setItem("mc_last_inquiry", JSON.stringify(inquiryPayload));
+        timestamps.push(now);
+        localStorage.setItem("mc_sub_ts", JSON.stringify(timestamps));
+      } catch (e) {}
 
-    window.multicoreAnalytics?.track("contact_form_submitted", {
-      topic,
-      has_files: attachedFiles.length > 0,
-      files_count: attachedFiles.length,
-      has_calc_data: !!calcData.estimatedPrice
-    });
-
-    if (calcData.estimatedPrice) {
-      window.multicoreAnalytics?.track("calculator_lead_submitted", {
-        estimated_price: calcData.estimatedPrice
+      window.multicoreAnalytics?.track("contact_form_submitted", {
+        topic,
+        has_files: attachedFiles.length > 0,
+        files_count: attachedFiles.length,
+        has_calc_data: !!calcData.estimatedPrice
       });
-    }
+
+      if (calcData.estimatedPrice) {
+        window.multicoreAnalytics?.track("calculator_lead_submitted", {
+          estimated_price: calcData.estimatedPrice
+        });
+      }
+    };
+
+    const restoreSubmitBtn = () => {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = originalBtnHtml;
+      }
+    };
 
     const endpoint = window.MULTICORE_CONFIG?.form?.endpointUrl;
 
@@ -899,14 +933,12 @@ Opis mojego detalu i uszkodzeń:
         const result = await res.json().catch(() => ({}));
 
         if (res.ok && result.success !== false) {
+          recordSuccessfulSubmission();
           window.location.href = "dziekujemy.html";
           return;
         } else {
           showError(result.error || "Wystąpił błąd podczas wysyłania zapytania do serwera. Spróbuj ponownie.");
-          if (submitBtn) {
-            submitBtn.disabled = false;
-            submitBtn.innerHTML = `<span>Wyślij zapytanie bezpośrednio</span> <span class="btn-icon">➔</span>`;
-          }
+          restoreSubmitBtn();
           if (typeof window.turnstile !== "undefined") {
             try { window.turnstile.reset(); } catch (e) {}
           }
@@ -915,14 +947,12 @@ Opis mojego detalu i uszkodzeń:
       } catch (err) {
         console.error("Błąd połączenia z API:", err);
         showError("Nie udało się połączyć z serwerem formularza. Sprawdź połączenie internetowe lub zadzwoń: +48 533 491 374.");
-        if (submitBtn) {
-          submitBtn.disabled = false;
-          submitBtn.innerHTML = `<span>Wyślij zapytanie bezpośrednio</span> <span class="btn-icon">➔</span>`;
-        }
+        restoreSubmitBtn();
         return;
       }
     }
 
+    recordSuccessfulSubmission();
     setTimeout(() => {
       window.location.href = "dziekujemy.html";
     }, 500);
